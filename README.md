@@ -1,7 +1,10 @@
 # px4_gazebo_EgoPlanner_sim
 egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，且便于一比一还原至实机部署
 
-
+|分支|说明|备注|
+|---|---|---|
+|main|gazebo环境中ego的仿真||
+|real_exp|实机实验配置||
 
 
 ## 仿真环境
@@ -14,10 +17,11 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 | PX4      | v1.14.0 （这个版本不影响，配置上有略微区别） |
 | 传感器   | Mid360                                     |
 | 定位算法 | Fast LIO2                                  |
-| 搜索算法 | EgoPlanner                                      |
+| 路径规划算法 | EgoPlanner                              |
+| 控制器  | se3_controller |
 
 
-## PX4+MID360配置
+## 1 PX4+MID360配置
 
 参考仓库 `https://github.com/qiurongcan/Mid360_px4.git`中的配置方法进行配置，详细阅读
 
@@ -28,7 +32,7 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 roslaunch px4 mavrox_posix_sitl.launch
 ```
 
-## FAST LIO2配置
+## 2 FAST LIO2配置
 
 可以参考Fast LIO原仓库 `https://github.com/hku-mars/FAST_LIO.git`进行配置，但是编译会有些报错，自己自行解决即可
 
@@ -47,7 +51,7 @@ source ./devel/setup.bash
 roslaunch fast_lio mapping_mid360.launch
 ```
 
-## FASTLIO为PX4无人机提供定位源
+## 3 FASTLIO为PX4无人机提供定位源
 
 这个节点的作用是转化FastLIO输出的 `/Odometry`话题为 `/mavros/vision_pose/pose`，给px4提供无GPS情况下的定位
 
@@ -84,7 +88,7 @@ source devel/setup.bash
 roslaunch camera_pose_node pose_tf.launch
 ```
 
-## 无人机自动起飞（仿真环境）
+## 4 启动se3控制器
 将仓库中的`px4_real_control_examle`复制到`~/catkin_ws/src`目录下
 ```shell
 cd ~/catkin_ws/src/px4_real_control_example/scripts/
@@ -95,6 +99,7 @@ python3 takeoff_and_park_vio.py
 **注意！注意！注意！等无人机起飞到指定位置再执行下一步代码。这个代码是模拟实机实验时手动起飞无人机**
 
 
-## EgoPlanner配置
+## 5 启动EgoPlanner
+
 
 
