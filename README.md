@@ -1,5 +1,5 @@
-# px4_gazebo_EgoPlanner_sim
-egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，且便于一比一还原至实机部署
+# px4_EgoPlanner_Real_Experiment
+> egoplanner在真实环境下，使用px4无人机和fastlio定位进行实机部署
 
 |分支|说明|备注|
 |---|---|---|
@@ -13,7 +13,7 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 | :------- | :----------------------------------------- |
 | 操作系统 | Ubuntu20.04                                |
 | ROS      | ROS1 Noetic                                |
-| Gazebo   | Gazebo11                                   |
+| 硬件   | Jetson Orin NX                                  |
 | PX4      | v1.14.0 （这个版本不影响，配置上有略微区别） |
 | 传感器   | Mid360                                     |
 | 定位算法 | Fast LIO2                                  |
@@ -21,26 +21,16 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 | 控制器  | se3_controller |
 
 
-## 1 PX4+MID360配置
-
-参考仓库 `https://github.com/qiurongcan/Mid360_px4.git`中的配置方法进行配置，详细阅读，只需要配置mid360不用d435i
-
-**配置完成后**
-
-```shell
-# 这里默认无人机型号在`mavros_posix_sitl.launch`文件中替换无人机模型为iris_mid360
-roslaunch px4 mavrox_posix_sitl.launch
-```
 
 ## 2 EgoPlanner配置
 egoplanner的实验流程如下
 ```shell
-1 启动gezebo中带mid360的无人机模型
+1 启动 mavros px4 连接 和 mid360 ros驱动
 2 FAST LIO 定位
 3 fastlio 定位转换 px4 /mavros/vision_pose/pose
 4 ego planner 轨迹规划
 5 se3 controller 控制器
-6 [操作] 代码/遥控器 切换OFFFBOARD模式
+6 [操作] 遥控器 切换OFFBOARD模式
 7 [操作] rviz选点 / move_base发送点
 ```
 
@@ -87,14 +77,17 @@ catkin_make_isolated
 ### d 运行代码
 **【注意】！！！**可以将`source ~/ego_ws/devel_isolated/setup.bash`添加到`~/.bashrc`中，前提不激活其他工作空间，否则可能会有冲突
 
-#### 1 启动gazebo仿真环境
-```shell
-# Terminal 1
-roslaunch px4 mavros_posix_sitl.launch # 更改模型后的文件
-```
-启动后看到如下界面，这个world是我自己拉柱子生成的，可以自己画一个world
+#### 1 启动mavros 和 mid360雷达驱动
 
-![gazebo](./figs/process1.png)
+```shell
+# 与px4飞控硬件建立连接
+# Terminal 1
+roslaunch mavros px4.launch 
+
+# Terminal 2
+# 激光雷达的连接网上有很多教程
+roslaunch livox_ros_driver2 msg_MID360.launch
+```
 
 
 #### 2 启动fast lio
@@ -102,11 +95,14 @@ roslaunch px4 mavros_posix_sitl.launch # 更改模型后的文件
 在`~/ego_ws/src/px4_gazebo_EgoPlanner_sim/FASTLIO/config/mid360.yaml`文件中，检查`lid_topic`和`imu_topic`
 修改为仿真无人机中的话题，如下
 
-![fastlio config](./figs/fastlio2-1.png)
+```yaml
+2   lid_topic:  "/livox/lidar"
+3   imu_topic:  "/livox/imu"
+```
 
 配置好后启动fastlio
 ```shell
-# terminal 2
+# terminal 3
 roslaunch fast_lio mapping_mid360.launch
 ```
 启动后会看到如下界面
@@ -115,7 +111,7 @@ roslaunch fast_lio mapping_mid360.launch
 
 #### 3 fastlio定位转换给px4
 ```shell
-# Terminal 3
+# Terminal 4
 roslaunch camera_pose_node pose_tf.launch
 ```
 启动后会看到如下界面则运行成功
@@ -126,7 +122,7 @@ roslaunch camera_pose_node pose_tf.launch
 
 **注意这个控制器接收ego的话题是`\planning\pos_cmd [quadrotor_msgs::PositionCommand]`**
 ```shell
-# Terminal 4
+# Terminal 5
 roslaunch se3_controller sitl_se3_controller.launch
 ```
 启动后会看到如下界面
@@ -144,14 +140,14 @@ roslaunch se3_controller sitl_se3_controller.launch
 
 28   <arg name="cloud_topic" value="/cloud_registered"/>  <!-- 点云话题PointCloud2 -->
 
-35   <arg name="max_vel" value="0.8" /> <!-- 最大飞行速度 -->
+35   <arg name="max_vel" value="0.8" /> <!-- 最大飞行速度,实机速度不要过大 -->
 36   <arg name="max_acc" value="3.0" /> <!-- 最大飞行加速度 -->
 
 65   <remap from="position_cmd" to="/planning/pos_cmd"/> <!-- ego发布给控制器的话题 -->
 ```
 配置后运行ego
 ```shell
-# Terminal 5
+# Terminal 6
 roslaunch ego_planner single_run_in_exp.launch
 ```
 启动后看到如下界面
@@ -160,14 +156,20 @@ roslaunch ego_planner single_run_in_exp.launch
 
 
 #### 6 代码切换OFFBOARD模式
-```shell
+<!-- ```shell
 #Terminal 6
 cd ~/ego_ws/src/px4_gazebo_EgoPlanner_sim/controller/tools/
 python3 mode_switcher.py OFFBOARD
-```
-会看到无人机起飞至1.5m附近,如下图
+``` -->
 
-![OFFBOARD](./figs/process6.png)
+**拨动遥控器上的OFFBOARD按钮,无人机会自动起飞到1m**
+**拨动遥控器上的OFFBOARD按钮,无人机会自动起飞到1m**
+
+**一定要注意,如果出现异常情况,切掉OFFBOARD模式或者遥控器紧急断电**
+
+<!-- 会看到无人机起飞至1m附近,如下图 -->
+
+<!-- ![OFFBOARD](./figs/process6.png) -->
 
 #### 7 rviz选点
 点击rviz中的`2D Nav Goal`选择一个点
@@ -176,7 +178,7 @@ python3 mode_switcher.py OFFBOARD
 ![rviz](./figs/process7.png)
 
 
-**也可以使用rostopic pub的形式**
+**建议使用rostopic pub的形式**
 
 ```shell
 rostopic pub /move_base_simple/goal geometry_msgs/PoseStamped "header:
