@@ -3,8 +3,8 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 
 |分支|说明|备注|
 |---|---|---|
-|main|gazebo环境中ego的仿真||
-|real_exp|实机实验配置||
+|main|gazebo环境中ego的仿真全套代码||
+|real_exp|实机ego实验全套代码配置||
 
 
 ## 仿真环境
@@ -23,12 +23,12 @@ egoplanner在gazebo环境下，使用px4无人机和fastlio定位进行仿真，
 
 ## 1 PX4+MID360配置
 
-参考仓库 `https://github.com/qiurongcan/Mid360_px4.git`中的配置方法进行配置，详细阅读
+参考仓库 `https://github.com/qiurongcan/Mid360_px4.git`中的配置方法进行配置，详细阅读，只需要配置mid360不用d435i
 
 **配置完成后**
 
 ```shell
-# 这里默认无人机型号在mavros_posix_sitl.launch文件中替换成了iris_mid360
+# 这里默认无人机型号在`mavros_posix_sitl.launch`文件中替换无人机模型为iris_mid360
 roslaunch px4 mavrox_posix_sitl.launch
 ```
 
